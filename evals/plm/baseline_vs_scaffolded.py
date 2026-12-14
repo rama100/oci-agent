@@ -321,7 +321,7 @@ def _model_call(messages: list[dict], model: str, max_tokens: int = 4096,
                         or "")
             import anthropic
             client = anthropic.Anthropic(
-                api_key=os.environ.get("ANTHROPIC_API_KEY") or "unused"
+                api_key=os.environ.get("OCI_ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY") or "unused"
             )
             resp = client.messages.create(model=model, max_tokens=max_tokens,
                                           messages=messages)

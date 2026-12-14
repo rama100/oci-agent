@@ -142,7 +142,7 @@ def run_prompt_data(rec: dict, model: str) -> dict:
             return header + "\n" + "\n".join(body[off:off + lim])
         return "unknown tool"
 
-    client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY") or "unused")
+    client = anthropic.Anthropic(api_key=os.environ.get("OCI_ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY") or "unused")
     user = (
         f"{rec['plan_text']}\n\n---\n\nThe full dataset is a CSV you can read with the "
         "`read_rows` tool (call `data_info` for its size; columns treatment, outcome, "

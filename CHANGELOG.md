@@ -2,6 +2,14 @@
 
 All notable changes to the OCI Agent are noted here.
 
+## [Unreleased]
+
+### Changed
+- The actor, critic and eval scripts now read the Anthropic key from
+  `OCI_ANTHROPIC_API_KEY` first, falling back to `ANTHROPIC_API_KEY`, so the
+  key can be supplied without colliding with Claude Code's own use of
+  `ANTHROPIC_API_KEY`.
+
 ## [0.2.0] — 2026-07-24
 
 ### New capabilities: PLM and HTE estimands

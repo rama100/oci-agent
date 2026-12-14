@@ -359,7 +359,7 @@ def run_arm(mode: str, plan_text: str, n_rows: int, sample_csv: str, out_dir: Pa
         # ANTHROPIC_BASE_URL may point at a gateway that handles auth; the SDK
         # still requires a non-empty key value to send a request.
         client = anthropic.Anthropic(
-            api_key=os.environ.get("ANTHROPIC_API_KEY") or "unused-gateway-handles-auth"
+            api_key=os.environ.get("OCI_ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY") or "unused-gateway-handles-auth"
         )
 
         def one_call() -> str:

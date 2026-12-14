@@ -46,6 +46,11 @@ the Anthropic API. Set the key before invoking any subcommand that uses them:
 export ANTHROPIC_API_KEY=sk-ant-...
 ```
 
+If `ANTHROPIC_API_KEY` must stay free for something else (Claude Code reads
+it for its own model access, so a cloud environment should not set it), use
+`OCI_ANTHROPIC_API_KEY` instead. oci-agent and the eval scripts read
+`OCI_ANTHROPIC_API_KEY` first and fall back to `ANTHROPIC_API_KEY`.
+
 `oci_agent.agent run --skip-actor` and a manually-written spec do not
 require the key. `draft`, `evaluate`, `revise`, and the LLM judge path of
 `evals/smoketest/judge.py` do.

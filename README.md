@@ -58,6 +58,11 @@ before invoking any subcommand that hits the model (`draft`, `evaluate`,
 export ANTHROPIC_API_KEY=sk-ant-...
 ```
 
+If `ANTHROPIC_API_KEY` is already taken in your shell (for example, Claude
+Code reads it for its own model access), put the key in
+`OCI_ANTHROPIC_API_KEY` instead; when both are set, `OCI_ANTHROPIC_API_KEY`
+wins.
+
 To route through an Anthropic-compatible proxy instead of the public API,
 also set `ANTHROPIC_BASE_URL`.
 

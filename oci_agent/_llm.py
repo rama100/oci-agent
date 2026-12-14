@@ -45,7 +45,7 @@ def chat(system: str, user: str, model: str, max_tokens: int = 8192) -> str:
     # When a base-URL gateway handles authentication, ANTHROPIC_API_KEY may be
     # unset, but the SDK still requires a non-empty key value to send a request.
     client = anthropic.Anthropic(
-        api_key=os.environ.get("ANTHROPIC_API_KEY") or "unused-gateway-handles-auth"
+        api_key=os.environ.get("OCI_ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY") or "unused-gateway-handles-auth"
     )
     resp = client.messages.create(
         model=model,
