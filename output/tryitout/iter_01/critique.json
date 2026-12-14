@@ -1,0 +1,20 @@
+{
+  "satisfaction": {
+    "ate": "satisfactory_with_caveats",
+    "att": "satisfactory_with_caveats",
+    "ato": "satisfactory_with_caveats"
+  },
+  "is_satisfactory": true,
+  "summary": "The pipeline ran end-to-end successfully for all three estimands (ATE, ATT, ATO) on the synthetic ACIC-2016 dataset using all 58 x_* covariates. Covariate balance is excellent across all estimands (max SMD < 0.09, well below the 0.2 threshold) and overlap is good (< 0.1% of observations outside the (0.1, 0.9) propensity band). However, all three estimands show a highly significant placebo effect (p \u2248 1e-12 to 1e-13), indicating residual confounding and high sensitivity to at least one unmodelled driver. The treatment effect estimates are consistent across estimands at approximately 0.99\u20131.02, with tight confidence intervals.",
+  "issues": [
+    "Placebo outcome test fails for ATE: effect = 0.219, p = 9.6e-13 \u2014 signals residual confounding.",
+    "Placebo outcome test fails for ATT: effect = 0.229, p = 2.5e-12 \u2014 signals residual confounding.",
+    "Placebo outcome test fails for ATO: effect = 0.218, p = 1.2e-12 \u2014 signals residual confounding."
+  ],
+  "suggestions": [
+    "Primary remedy for placebo failure: identify which of the 58 covariates best predict the placebo outcome by training a model with the placebo as the target and inspecting feature importances. Add any strongly predictive covariates not yet in the model \u2014 these are the most likely drivers of residual confounding. However, since the spec already includes all 58 available x_* columns, the dataset may be insufficient for a fully credible analysis; there may be unmeasured confounders that cannot be recovered from the available data.",
+    "Secondary remedy: enable augment_continuous_covariates: true to add polynomial and bin-encoded versions of continuous features, allowing the propensity model to capture nonlinear relationships between covariates and treatment assignment. This may reduce the placebo effect if the propensity model is currently misspecified due to nonlinearity.",
+    "Secondary remedy: switch to a more flexible propensity learner (e.g., gradient-boosted trees with greater depth) if the current learner is a shallow or linear model, to better capture the true treatment-assignment process.",
+    "Consider whether unobserved confounders could be driving the placebo signal \u2014 if the dataset is exhausted, a sensitivity analysis (e.g., Rosenbaum bounds) would help characterise how much hidden confounding could explain the results."
+  ]
+}

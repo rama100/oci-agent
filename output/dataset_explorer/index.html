@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synthetic ACIC dataset explorer</title>
+<meta name="claude:search" content="An interactive explorer for a synthetic ACIC 2016-style causal inference dataset: 4,802 units, 58 covariates, a binary treatment and potential outcomes. Pick any covariate to see its distribution by treatment group, how it shifts the chance of treatment and the outcome, and how it ranks on raw covariate imbalance. Also shows the data-generating process and a paged view of the raw rows.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0b0b,#eaf3ee);--mute:light-dark(#555c58,#9fb5a9);
+--em:#00a86b;--pink:light-dark(#ffd6e0,#3b1c27);--card:light-dark(#f6f8f7,#0b2219);
+--grid:light-dark(#e7e7e7,#183026);--axis:light-dark(#c2c2c2,#3d564a);
+--t:light-dark(#257de0,#338ced);--c:light-dark(#f47230,#e76624);
+--hi:light-dark(#0b0b0b,#eaf3ee);--lo:light-dark(#c9cfcc,#2f473c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;font-weight:800;margin:0 0 14px;max-width:22ch}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;font-weight:800;margin:0 0 8px}
+h3{font-size:17px;margin:0 0 4px;font-weight:600}
+p{margin:0 0 12px;max-width:70ch}
+.top{background:var(--em);color:#04140d}
+.top p{color:#04140d}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px;margin-top:22px;background:#04140d;border:2px solid #04140d}
+.fig{background:var(--em);padding:12px 14px}
+.fig b{display:block;font-size:clamp(26px,3vw,36px);line-height:1.1;font-weight:800}
+.fig span{font-size:14px}
+.mute{color:var(--mute)}
+small,.note{font-size:14px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.bars{margin-top:14px}
+.row{display:grid;grid-template-columns:4.2em minmax(0,1fr) 3.6em;align-items:center;gap:8px;height:24px;cursor:pointer;border-radius:4px;font-size:14px;font-variant-numeric:tabular-nums}
+.row:hover,.row:focus-visible,.row.on{background:var(--card)}
+.row:focus-visible{outline:2px solid var(--em)}
+.trk{position:relative;height:12px}
+.trk::before{content:"";position:absolute;left:50%;top:-6px;bottom:-6px;border-left:1px solid var(--axis)}
+.trk i{position:absolute;top:0;height:12px;border-radius:0 4px 4px 0;background:var(--lo)}
+.trk i.neg{border-radius:4px 0 0 4px}
+.row.cf .trk i{background:var(--hi)}
+.row.cf .nm{font-weight:800}
+.row .v{text-align:right}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:8px 0}
+.key em{font-style:normal;display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:10px;border-radius:2px}
+.ln{display:inline-block;width:16px;height:0;border-top:2px solid}
+button,select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+.dgp{background:var(--pink)}
+.eq{font-size:clamp(15px,1.6vw,18px);line-height:1.8;margin:10px 0 14px}
+.eq code{font-family:inherit;font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 4px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px 28px;margin-top:16px}
+.chart svg{display:block;width:100%;height:240px;overflow:visible}
+.chart svg text{font:12px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--mute);font-variant-numeric:tabular-nums}
+.chart .hit{fill:transparent;cursor:crosshair}
+.chart .hit:focus{outline:none}
+.chart svg:focus-within .xh{stroke-width:1.5}
+.call{border-left:4px solid var(--em);padding:6px 0 6px 14px;margin:14px 0}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--axis);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none;max-width:260px}
+#tip b{font-size:15px}
+#tip .r{display:flex;align-items:center;gap:8px}
+table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;width:100%}
+th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute)}
+tbody tr.sel{cursor:pointer}
+tbody tr.sel:hover{background:var(--card)}
+.scroll{overflow-x:auto}
+details{margin-top:18px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+#load{font-size:15px}
+.pg{display:flex;gap:10px;align-items:center;margin:10px 0}
+@media(prefers-reduced-motion:no-preference){.trk i{transition:width .2s}}
+</style>
+</head>
+<body>
+
+<header class="band top"><div class="in">
+<h1>Twelve of 58 covariates decide both who is treated and how they turn out</h1>
+<p>This is the dataset behind the <em>tryitout</em> run: one synthetic stand-in for ACIC 2016 (treatment setting 1, response 1), made by <code>evals/generate_synthetic_acic.py</code>. Because it is synthetic, both potential outcomes are known for every unit, so the true effects below are exact rather than estimated.</p>
+<div class="figs" id="figs"><div class="fig"><b id="load">Loading data…</b><span>x.csv and zymu_1.csv</span></div></div>
+</div></header>
+
+<section class="band"><div class="in two">
+<div>
+<h2>Raw imbalance: how far treated units differ from controls</h2>
+<p class="mute">Standardized mean difference (SMD) of each covariate before any adjustment: treated mean minus control mean, divided by their pooled standard deviation. Dark bars are the 12 covariates that enter the treatment model. Pick a bar to explore that covariate below.</p>
+<div class="key"><em><span class="sw" style="background:var(--hi)"></span>Confounder (in the treatment and outcome models)</em><em><span class="sw" style="background:var(--lo)"></span>Noise covariate</em></div>
+<div class="bars" id="bars" role="list"></div>
+<div class="ctl"><button id="allb" aria-pressed="false">Show all 58</button><small id="barn"></small></div>
+</div>
+<div>
+<h3>Reading the chart</h3>
+<p>Without confounding every bar would hug zero, with random wiggle around ±0.03 at this sample size. The tall dark bars are covariates that push units into or out of treatment.</p>
+<p>The OCI agent's DRLearner reweights units to cancel these gaps. In iter_01, every important covariate ended with a weighted SMD below 0.09.</p>
+<div class="call"><h3>About the placebo warning</h3>
+<p>The iter_01 placebo test reported an "effect" of 0.22 for every estimand. That is close to <code>x_5</code>'s raw treated-minus-control gap shown here (SMD <span id="x5smd">…</span>, on a unit-variance scale). The test turns its chosen covariate into the outcome and removes it from the adjustment set, so any imbalance in that covariate shows up as a fake effect. The notebook doesn't print which covariate it chose; <code>x_5</code> is the likely one, being the strongest predictor of the outcome.</p></div>
+</div>
+</div></section>
+
+<section class="band dgp"><div class="in">
+<h2>How the data was generated</h2>
+<p>Every covariate is drawn independently: x_1–x_30 standard normal, x_31–x_48 binary (p = 0.35), x_49–x_58 Poisson counts (λ = 2). Treatment and outcomes then follow:</p>
+<div class="eq">
+<div><code>P(z = 1)</code> = clip( logistic( Σ a<sub>j</sub>·x<sub>j</sub> − 0.2 ), 0.05, 0.95 )</div>
+<div><code>μ0</code> = Σ b<sub>j</sub>·x<sub>j</sub> + 1.5 &nbsp;&nbsp; <code>μ1</code> = μ0 + τ, &nbsp; τ = 1 + 0.4·x_5</div>
+<div><code>y0</code> = μ0 + ε0, &nbsp; <code>y1</code> = μ1 + ε1, &nbsp; ε ~ N(0, 1); &nbsp; we observe y = y1 if treated, else y0</div>
+</div>
+<div class="scroll"><table id="wt"><thead><tr><th>Covariate</th><th>Treatment weight a</th><th>Outcome weight b</th><th>Pushes treated outcomes</th></tr></thead><tbody></tbody></table></div>
+<p class="note" style="margin-top:10px">The last column is the sign of a·b. A covariate that raises both the chance of treatment and the outcome makes treated units look better off for reasons other than treatment. The other 46 covariates are pure noise.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Explore one covariate</h2>
+<p class="mute">Distribution by treatment group, how the share treated changes with it, and how the outcome moves with it. Hover or focus a chart and use the arrow keys for exact values.</p>
+<div class="ctl">
+<label for="cov">Covariate</label><select id="cov"></select>
+<span id="covinfo" class="note"></span>
+</div>
+<div class="key"><em><span class="ln" style="border-color:var(--t)"></span>Treated (z = 1)</em><em><span class="ln" style="border-color:var(--c)"></span>Control (z = 0)</em></div>
+<div class="charts">
+<div class="chart"><h3>Distribution by group</h3><small>Share of each group in each bin</small><svg id="c1" role="img" aria-label="Distribution by group"></svg></div>
+<div class="chart"><h3>Share treated</h3><small>Fraction of units in the bin with z = 1. A flat line means no influence on treatment.</small><svg id="c2" role="img" aria-label="Share treated by covariate bin"></svg></div>
+<div class="chart"><h3 id="c3h">Mean observed outcome y by group</h3>
+<div class="ctl" style="margin:4px 0"><button id="m1" aria-pressed="true">Observed y</button><button id="m2" aria-pressed="false">True effect μ1 − μ0</button></div>
+<svg id="c3" role="img" aria-label="Outcome by covariate bin"></svg></div>
+</div>
+<p class="note" style="margin-top:14px">Continuous covariates are split into 20 equal-width bins between their 0.5th and 99.5th percentiles, with outer values counted in the end bins. Bins with fewer than 15 units in a group are left out of the per-group means.</p>
+</div></section>
+
+<section class="band" style="background:var(--card)"><div class="in two">
+<div>
+<h2>Outcomes</h2>
+<p class="mute">Observed outcome y by group, and the true individual effect μ1 − μ0, which varies only through x_5.</p>
+<div class="charts" style="grid-template-columns:minmax(0,1fr)">
+<div class="chart"><h3>Observed outcome y</h3><small>Share of each group per bin</small><svg id="c4" role="img" aria-label="Observed outcome distribution by group"></svg></div>
+<div class="chart"><h3>True individual effect μ1 − μ0</h3><small>Share of all units per bin</small><svg id="c5" role="img" aria-label="Distribution of true individual effects"></svg></div>
+</div>
+</div>
+<div>
+<h3>What the estimator has to recover</h3>
+<p>The naive gap is the treated mean of y minus the control mean. It mixes the real effect with the confounding shown above. The OCI agent's iter_01 estimates are below for comparison.</p>
+<div class="scroll"><table id="cmp"><thead><tr><th>Quantity</th><th>Value</th></tr></thead><tbody></tbody></table></div>
+</div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Raw rows</h2>
+<p class="mute">The five response columns and the covariate picked above. y0 and y1 are both shown; in real data only one is ever observed.</p>
+<div class="pg"><button id="prev">Previous</button><button id="next">Next</button><span id="pgl" class="note"></span></div>
+<div class="scroll"><table id="raw"><thead></thead><tbody></tbody></table></div>
+<details><summary>Table of all 58 covariates</summary>
+<div class="scroll"><table id="ct"><thead><tr><th>Covariate</th><th>Type</th><th>Mean, treated</th><th>Mean, control</th><th>Raw SMD</th><th>Role</th></tr></thead><tbody></tbody></table></div>
+</details>
+</div></section>
+
+<div id="tip" role="status"></div>
+
+<script>
+{
+const A={x_1:.6,x_2:-.4,x_3:.3,x_4:-.25,x_5:.2,x_6:-.15,x_7:.1,x_8:.1,x_31:.3,x_32:-.2,x_33:.25,x_34:-.15};
+const B={x_1:.5,x_2:.4,x_3:-.3,x_4:.25,x_5:.6,x_6:-.2,x_7:.15,x_8:-.1,x_31:.4,x_32:.3,x_33:-.25,x_34:.2};
+const AGENT={ate:[0.994,0.929,1.060],att:[1.023,0.952,1.094]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(v,d=3)=>Number.isFinite(v)?v.toFixed(d):'–';
+const fs=(v,d=3)=>Number.isFinite(v)?(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d):'–';
+const tip=$('tip');
+let D,N,cols,names,stats,cur='x_5',mode='y',page=0,showAll=false;
+
+async function get(url,onp){
+  const r=await fetch(url);const rd=r.body.getReader();const parts=[];let n=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;onp(n);}
+  return new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+}
+function parse(txt){
+  const L=txt.trim().split(/\r?\n/);const h=L[0].split(',').map(s=>s.replace(/"/g,''));
+  const o={};h.forEach(k=>o[k]=new Float64Array(L.length-1));
+  for(let i=1;i<L.length;i++){const p=L[i].split(',');for(let j=0;j<h.length;j++)o[h[j]][i-1]=+p[j];}
+  return {h,o};
+}
+const mean=(a,m)=>{let s=0,n=0;for(let i=0;i<a.length;i++)if(!m||m(i)){s+=a[i];n++}return n?s/n:NaN};
+const vr=(a,mu,m)=>{let s=0,n=0;for(let i=0;i<a.length;i++)if(!m||m(i)){s+=(a[i]-mu)**2;n++}return n>1?s/(n-1):NaN};
+function quant(a,q){const s=Float64Array.from(a).sort();return s[Math.min(s.length-1,Math.max(0,Math.floor(q*(s.length-1))))]}
+
+function ticks(lo,hi,n){
+  const span=hi-lo||1;let st=10**Math.floor(Math.log10(span/n));const e=span/n/st;
+  st*=e>=7?10:e>=3?5:e>=1.5?2:1;const out=[];for(let v=Math.ceil(lo/st)*st;v<=hi+st*1e-9;v+=st)out.push(+v.toFixed(10));return out;
+}
+const tf=v=>Math.abs(v)>=100?v.toFixed(0):+v.toFixed(3)+'';
+
+function bins(v){
+  const u=new Set();for(let i=0;i<N&&u.size<=15;i++)u.add(v[i]);
+  if(u.size<=15){const vals=[...u].sort((a,b)=>a-b);return {disc:true,c:vals,idx:i=>vals.indexOf(v[i]),lab:vals.map(x=>tf(x))};}
+  const lo=quant(v,.005),hi=quant(v,.995),k=20,w=(hi-lo)/k;
+  return {disc:false,c:Array.from({length:k},(_,j)=>lo+w*(j+.5)),idx:i=>Math.min(k-1,Math.max(0,Math.floor((v[i]-lo)/w))),w};
+}
+function binStats(v,extra){
+  const b=bins(v),k=b.c.length,z=cols.z;
+  const nT=new Array(k).fill(0),nC=nT.slice(),sT=nT.slice(),sC=nT.slice(),sTau=nT.slice();
+  for(let i=0;i<N;i++){const j=b.idx(i);if(z[i]){nT[j]++;sT[j]+=cols.y[i]}else{nC[j]++;sC[j]+=cols.y[i]}sTau[j]+=cols.tau[i];}
+  const tT=nT.reduce((a,c)=>a+c,0),tC=nC.reduce((a,c)=>a+c,0);
+  return {b,k,nT,nC,
+    dT:nT.map(c=>c/tT),dC:nC.map(c=>c/tC),
+    sh:nT.map((c,j)=>(c+nC[j])>=15?c/(c+nC[j]):NaN),
+    yT:nT.map((c,j)=>c>=15?sT[j]/c:NaN),yC:nC.map((c,j)=>c>=15?sC[j]/c:NaN),
+    tau:nT.map((c,j)=>(c+nC[j])>=15?sTau[j]/(c+nC[j]):NaN)};
+}
+
+// generic chart: x positions are bin centers, series share x
+function chart(svg,o){
+  const draw=()=>{
+    const W=svg.clientWidth||400,H=240,ml=46,mr=10,mt=10,mb=34,pw=W-ml-mr,ph=H-mt-mb,k=o.x.length;
+    const vals=o.s.flatMap(s=>s.v).filter(Number.isFinite);
+    let lo=o.y0!=null?o.y0:Math.min(...vals),hi=o.y1!=null?o.y1:Math.max(...vals);
+    if(o.y0==null){const p=(hi-lo)*.08||.5;lo-=p;hi+=p}
+    const yt=ticks(lo,hi,4);lo=Math.min(lo,yt[0]);hi=Math.max(hi,yt[yt.length-1]);
+    const band=pw/k,X=j=>ml+band*(j+.5),Y=v=>mt+ph-(v-lo)/(hi-lo||1)*ph;
+    let g='';
+    yt.forEach(t=>{g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${ml-6}" y="${Y(t)+4}" text-anchor="end">${esc(o.yf?o.yf(t):tf(t))}</text>`});
+    g+=`<line x1="${ml}" x2="${W-mr}" y1="${mt+ph}" y2="${mt+ph}" stroke="var(--axis)"/>`;
+    const step=Math.max(1,Math.ceil(k/Math.max(2,Math.floor(pw/58))));
+    for(let j=0;j<k;j+=step)g+=`<text x="${X(j)}" y="${H-mb+16}" text-anchor="middle">${esc(o.xl[j])}</text>`;
+    if(o.xt)g+=`<text x="${ml+pw/2}" y="${H-2}" text-anchor="middle">${esc(o.xt)}</text>`;
+    if(o.bar){
+      const ns=o.s.length,bw=Math.max(1,Math.min(26,(band-2)/ns-2));
+      o.s.forEach((s,si)=>s.v.forEach((v,j)=>{if(!Number.isFinite(v))return;const x=X(j)-(ns*(bw+2)-2)/2+si*(bw+2),y=Y(Math.max(v,0)),h=Math.max(0,Y(0)-y),r=Math.min(4,bw/2,h);
+        g+=`<path d="M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y+r}V${y+h}Z" fill="${s.c}"/>`;}));
+    }else{
+      o.s.forEach(s=>{let d='',pen=false;s.v.forEach((v,j)=>{if(Number.isFinite(v)){d+=(pen?'L':'M')+X(j).toFixed(1)+','+Y(v).toFixed(1);pen=true}else pen=false});
+        g+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round"/>`;
+        if(k<=16)s.v.forEach((v,j)=>{if(Number.isFinite(v))g+=`<circle cx="${X(j)}" cy="${Y(v)}" r="4" fill="${s.c}" stroke="var(--bg)" stroke-width="2"/>`});});
+    }
+    if(o.ref!=null&&o.ref>=lo&&o.ref<=hi)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(o.ref)}" y2="${Y(o.ref)}" stroke="var(--mute)" stroke-dasharray="4 4"/><text x="${W-mr}" y="${Y(o.ref)-5}" text-anchor="end">${esc(o.refl||'')}</text>`;
+    g+=`<line class="xh" x1="0" x2="0" y1="${mt}" y2="${mt+ph}" stroke="var(--mute)" visibility="hidden"/>`;
+    g+=`<rect class="hit" tabindex="0" x="${ml}" y="${mt}" width="${pw}" height="${ph}"><title>${esc(svg.getAttribute('aria-label'))}</title></rect>`;
+    svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+    const hit=svg.querySelector('.hit'),xh=svg.querySelector('.xh');let at=-1;
+    const show=(j,cx,cy)=>{at=j;xh.setAttribute('x1',X(j));xh.setAttribute('x2',X(j));xh.setAttribute('visibility','visible');
+      tip.innerHTML='';const hd=document.createElement('div');hd.className='note';hd.textContent=o.tl(j);tip.append(hd);
+      o.s.forEach(s=>{const r=document.createElement('div');r.className='r';const l=document.createElement('span');l.className='ln';l.style.borderColor=s.c;const b=document.createElement('b');b.textContent=o.vf(s.v[j]);const n=document.createElement('span');n.className='note';n.textContent=s.n;r.append(l,b,n);tip.append(r)});
+      tip.style.display='block';const r=tip.getBoundingClientRect();
+      tip.style.left=Math.min(innerWidth-r.width-8,cx+14)+'px';tip.style.top=Math.max(8,cy-r.height-10)+'px';};
+    const hide=()=>{tip.style.display='none';xh.setAttribute('visibility','hidden')};
+    hit.onpointermove=e=>{const b=svg.getBoundingClientRect(),sx=(e.clientX-b.left)*W/b.width;show(Math.max(0,Math.min(k-1,Math.floor((sx-ml)/band))),e.clientX,e.clientY)};
+    hit.onpointerleave=hide;hit.onblur=hide;
+    hit.onkeydown=e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;e.preventDefault();const j=Math.max(0,Math.min(k-1,(at<0?0:at)+(e.key==='ArrowRight'?1:-1)));const b=svg.getBoundingClientRect();show(j,b.left+X(j)*b.width/W,b.top+mt*b.height/H+40)};
+    hit.onfocus=()=>{const b=svg.getBoundingClientRect();const j=at<0?0:at;show(j,b.left+X(j)*b.width/W,b.top+60)};
+  };
+  svg._d=draw;draw();
+}
+const ro=new ResizeObserver(es=>es.forEach(e=>e.target._d&&e.target._d()));
+
+function type(k){const n=+k.slice(2);return n<=30?'continuous':n<=48?'binary':'count'}
+function role(k){return A[k]!=null?'confounder':'noise'}
+
+function renderBars(){
+  const list=[...names].sort((a,b)=>Math.abs(stats[b].smd)-Math.abs(stats[a].smd)).slice(0,showAll?58:16);
+  const mx=Math.max(...names.map(k=>Math.abs(stats[k].smd)));
+  $('bars').innerHTML=list.map(k=>{const s=stats[k].smd,w=Math.abs(s)/mx*50;
+    return `<div class="row${A[k]!=null?' cf':''}${k===cur?' on':''}" role="listitem" tabindex="0" data-k="${esc(k)}" aria-label="${esc(k)}, SMD ${f(s)}, ${role(k)}"><span class="nm">${esc(k)}</span><span class="trk"><i class="${s<0?'neg':''}" style="${s<0?`right:50%`:`left:50%`};width:${w}%"></i></span><span class="v">${fs(s,2)}</span></div>`}).join('');
+  $('barn').textContent=showAll?'All 58 covariates, by size of imbalance':'Top 16 of 58 by size of imbalance';
+}
+
+function renderCov(){
+  const k=cur,v=cols[k],bs=binStats(v),st=stats[k];
+  $('covinfo').textContent=`${type(k)} · ${role(k)}${A[k]!=null?` · treatment weight ${fs(A[k],2)}, outcome weight ${fs(B[k],2)}`:''} · raw SMD ${fs(st.smd)}`;
+  const xl=bs.b.disc?bs.b.lab:bs.b.c.map(c=>tf(+c.toFixed(2)));
+  const tl=j=>bs.b.disc?`${k} = ${bs.b.lab[j]} · ${bs.nT[j]} treated, ${bs.nC[j]} control`:`${k} ≈ ${f(bs.b.c[j]-bs.b.w/2,2)} to ${f(bs.b.c[j]+bs.b.w/2,2)} · ${bs.nT[j]} treated, ${bs.nC[j]} control`;
+  const pct=v=>Number.isFinite(v)?(v*100).toFixed(1)+'%':'too few units';
+  chart($('c1'),{x:bs.b.c,xl,tl,xt:k,bar:bs.b.disc,y0:0,s:[{n:'treated',c:'var(--t)',v:bs.dT},{n:'control',c:'var(--c)',v:bs.dC}],vf:pct,yf:t=>(t*100).toFixed(0)+'%'});
+  chart($('c2'),{x:bs.b.c,xl,tl,xt:k,y0:0,y1:1,ref:stats.share,refl:'overall '+(stats.share*100).toFixed(1)+'%',s:[{n:'treated',c:'var(--em)',v:bs.sh}],vf:pct,yf:t=>(t*100).toFixed(0)+'%'});
+  if(mode==='y'){$('c3h').textContent='Mean observed outcome y by group';
+    chart($('c3'),{x:bs.b.c,xl,tl,xt:k,s:[{n:'treated',c:'var(--t)',v:bs.yT},{n:'control',c:'var(--c)',v:bs.yC}],vf:v=>Number.isFinite(v)?f(v):'too few units'});}
+  else{$('c3h').textContent='Mean true effect μ1 − μ0';
+    chart($('c3'),{x:bs.b.c,xl,tl,xt:k,ref:stats.ate,refl:'true ATE '+f(stats.ate),s:[{n:'all units',c:'var(--em)',v:bs.tau}],vf:v=>Number.isFinite(v)?f(v):'too few units'});}
+  document.querySelectorAll('.row').forEach(r=>r.classList.toggle('on',r.dataset.k===k));
+  $('cov').value=k;renderRaw();
+}
+
+function renderRaw(){
+  const ps=15,pages=Math.ceil(N/ps);page=Math.max(0,Math.min(pages-1,page));
+  const hd=['Row','z','y (observed)','y0','y1','μ0','μ1','μ1 − μ0',cur];
+  $('raw').tHead.innerHTML='<tr>'+hd.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>';
+  let b='';for(let i=page*ps;i<Math.min(N,(page+1)*ps);i++){
+    const r=[i+1,cols.z[i],f(cols.y[i]),f(cols.y0[i]),f(cols.y1[i]),f(cols.mu0[i]),f(cols.mu1[i]),f(cols.tau[i]),type(cur)==='continuous'?f(cols[cur][i]):cols[cur][i]];
+    b+='<tr>'+r.map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>';}
+  $('raw').tBodies[0].innerHTML=b;$('pgl').textContent=`Rows ${page*ps+1}–${Math.min(N,(page+1)*ps)} of ${N.toLocaleString()}`;
+  $('prev').disabled=page===0;$('next').disabled=page===pages-1;
+}
+
+function histo(v,m,k){let lo=quant(v,.002),hi=quant(v,.998);const w=(hi-lo)/k,c=new Array(k).fill(0);let n=0;
+  for(let i=0;i<v.length;i++)if(!m||m(i)){c[Math.min(k-1,Math.max(0,Math.floor((v[i]-lo)/w)))]++;n++}
+  return {c:c.map(x=>x/n),x:Array.from({length:k},(_,j)=>lo+w*(j+.5)),w};}
+
+function start(){
+  N=cols.z.length;cols.y=cols.z.map((z,i)=>z?cols.y1[i]:cols.y0[i]);cols.tau=cols.mu1.map((m,i)=>m-cols.mu0[i]);
+  const T=i=>cols.z[i]===1,C=i=>cols.z[i]===0;
+  stats={};names.forEach(k=>{const v=cols[k],mt=mean(v,T),mc=mean(v,C);stats[k]={mt,mc,smd:(mt-mc)/Math.sqrt((vr(v,mt,T)+vr(v,mc,C))/2)}});
+  stats.share=mean(cols.z);stats.ate=mean(cols.tau);stats.att=mean(cols.tau,T);
+  const naive=mean(cols.y,T)-mean(cols.y,C);
+  const nT=Math.round(stats.share*N);
+  $('figs').innerHTML=[[N.toLocaleString(),'units'],[(stats.share*100).toFixed(1)+'%',`treated (${nT.toLocaleString()})`],[f(stats.ate),'true ATE'],[f(stats.att),'true ATT'],[f(naive),'naive gap in y'],[fs(naive-stats.ate),'naive bias vs ATE']]
+    .map(([b,s])=>`<div class="fig"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  $('x5smd').textContent=f(stats.x_5.smd,2);
+  $('wt').tBodies[0].innerHTML=Object.keys(A).map(k=>{const s=Math.sign(A[k]*B[k]);return `<tr class="sel" data-k="${k}"><td>${k}</td><td>${fs(A[k],2)}</td><td>${fs(B[k],2)}</td><td>${s>0?'Up':'Down'}</td></tr>`}).join('')+`<tr><td>x_5 (effect)</td><td>–</td><td>τ += 0.4·x_5</td><td>–</td></tr>`;
+  $('cmp').tBodies[0].innerHTML=[['True ATE (mean μ1 − μ0)',f(stats.ate)],['True ATT (treated only)',f(stats.att)],['Naive gap (mean y, treated − control)',f(naive)],['Agent ATE, iter_01',`${f(AGENT.ate[0])} (95% CI ${f(AGENT.ate[1])} – ${f(AGENT.ate[2])})`],['Agent ATT, iter_01',`${f(AGENT.att[0])} (95% CI ${f(AGENT.att[1])} – ${f(AGENT.att[2])})`]]
+    .map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('');
+  $('ct').tBodies[0].innerHTML=names.map(k=>`<tr class="sel" data-k="${k}"><td>${k}</td><td>${type(k)}</td><td>${f(stats[k].mt)}</td><td>${f(stats[k].mc)}</td><td>${fs(stats[k].smd)}</td><td>${role(k)}</td></tr>`).join('');
+  $('cov').innerHTML=names.map(k=>`<option value="${k}">${k}${A[k]!=null?' (confounder)':''}</option>`).join('');
+  const hy=(()=>{let lo=quant(cols.y,.002),hi=quant(cols.y,.998),k=30,w=(hi-lo)/k;const ct=new Array(k).fill(0),cc=ct.slice();
+    for(let i=0;i<N;i++){const j=Math.min(k-1,Math.max(0,Math.floor((cols.y[i]-lo)/w)));cols.z[i]?ct[j]++:cc[j]++}
+    return {x:Array.from({length:k},(_,j)=>lo+w*(j+.5)),w,t:ct.map(c=>c/nT),c:cc.map(c=>c/(N-nT))}})();
+  chart($('c4'),{x:hy.x,xl:hy.x.map(c=>tf(+c.toFixed(1))),tl:j=>`y ≈ ${f(hy.x[j]-hy.w/2,2)} to ${f(hy.x[j]+hy.w/2,2)}`,xt:'y',y0:0,s:[{n:'treated',c:'var(--t)',v:hy.t},{n:'control',c:'var(--c)',v:hy.c}],vf:v=>(v*100).toFixed(1)+'%',yf:t=>(t*100).toFixed(0)+'%'});
+  const ht=histo(cols.tau,null,30);
+  chart($('c5'),{x:ht.x,xl:ht.x.map(c=>tf(+c.toFixed(2))),tl:j=>`μ1 − μ0 ≈ ${f(ht.x[j]-ht.w/2,2)} to ${f(ht.x[j]+ht.w/2,2)}`,xt:'μ1 − μ0',y0:0,ref:null,s:[{n:'units',c:'var(--em)',v:ht.c}],vf:v=>(v*100).toFixed(1)+'%',yf:t=>(t*100).toFixed(0)+'%'});
+  ['c1','c2','c3','c4','c5'].forEach(id=>ro.observe($(id)));
+  renderBars();renderCov();
+  const pick=k=>{if(!k||!cols[k])return;cur=k;renderCov();};
+  $('bars').onclick=e=>{const r=e.target.closest('.row');if(r){pick(r.dataset.k);$('cov').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
+  $('bars').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const r=e.target.closest('.row');if(r){e.preventDefault();pick(r.dataset.k)}}};
+  document.querySelectorAll('#wt tbody, #ct tbody').forEach(tb=>tb.onclick=e=>{const r=e.target.closest('tr.sel');if(r){pick(r.dataset.k);$('cov').scrollIntoView({block:'center'})}});
+  $('cov').onchange=e=>pick(e.target.value);
+  $('allb').onclick=()=>{showAll=!showAll;$('allb').setAttribute('aria-pressed',showAll);$('allb').textContent=showAll?'Show top 16':'Show all 58';renderBars()};
+  $('m1').onclick=()=>{mode='y';$('m1').setAttribute('aria-pressed','true');$('m2').setAttribute('aria-pressed','false');renderCov()};
+  $('m2').onclick=()=>{mode='tau';$('m2').setAttribute('aria-pressed','true');$('m1').setAttribute('aria-pressed','false');renderCov()};
+  $('prev').onclick=()=>{page--;renderRaw()};$('next').onclick=()=>{page++;renderRaw()};
+}
+
+(async()=>{
+  try{
+    let a=0,b=0;const up=()=>{$('load').textContent=`Loading… ${((a+b)/1048576).toFixed(1)} of 3.3 MB`};
+    const [xt,zt]=await Promise.all([get('x.csv',n=>{a=n;up()}),get('zymu_1.csv',n=>{b=n;up()})]);
+    const X=parse(xt),Z=parse(zt);names=X.h;cols={...X.o,...Z.o};start();
+  }catch(e){$('load').textContent='Could not load the data files';console.error(e)}
+})();
+}
+</script>
+</body>
+</html>
