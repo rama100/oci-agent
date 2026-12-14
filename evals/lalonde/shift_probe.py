@@ -128,7 +128,7 @@ def ask_prompt_data(dis: pd.DataFrame, seed: int, model: str) -> dict | None:
             return header + "\n" + "\n".join(body[off:off + lim])
         return "unknown tool"
 
-    client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY") or "unused")
+    client = anthropic.Anthropic(api_key=os.environ.get("OCI_ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY") or "unused")
     user = (
         "# Analysis Plan\n\nEstimate the average treatment effect on the treated (ATT) of "
         "`treatment` on `outcome` for this observational dataset; columns "

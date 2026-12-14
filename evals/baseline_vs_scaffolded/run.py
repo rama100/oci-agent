@@ -330,7 +330,7 @@ def _model_call(messages: list[dict], model: str, max_tokens: int = 4096) -> str
         return data["choices"][0]["message"]["content"] or ""
     import anthropic
     client = anthropic.Anthropic(
-        api_key=os.environ.get("ANTHROPIC_API_KEY") or "unused-gateway-handles-auth"
+        api_key=os.environ.get("OCI_ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY") or "unused-gateway-handles-auth"
     )
     resp = client.messages.create(model=model, max_tokens=max_tokens, messages=messages)
     return next((b.text for b in resp.content if b.type == "text"), "")
